@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
-    "astro": "7.4.12",
+    "astro": "7.4.13",
     "github-slugger": "2.0.0",
     "pagefind": "1.6.0",
     "pele": "1.13.0",
