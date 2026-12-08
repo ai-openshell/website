@@ -15,7 +15,7 @@
     "test": "node --test 'test/*.test.mjs'"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.1",
+    "@astrojs/starlight": "0.43.2",
     "astro": "7.4.13",
     "github-slugger": "2.0.0",
     "pagefind": "1.6.0",
@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "typescript": "6.0.3"
   }
 }
