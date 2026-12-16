@@ -136,9 +136,10 @@ what a build would publish now, without fetching any docs, and compares it with
 the `/docs/sources.lock.json` of GitHub Pages and of Netlify. When either
 differs, the workflow builds the site. After a green build it deploys to Pages
 and, as Netlify builds only when this repository changes, posts to a Netlify
-build hook. The hook's URL is the repository secret `NETLIFY_BUILD_HOOK` (a
-build hook for `main`, from Project configuration > Build & deploy > Build
-hooks); without it, the workflow only warns. A failing scheduled build never
+build hook. The hook's URL is the secret `NETLIFY_BUILD_HOOK` of the
+`netlify` environment, whose deployment branches are limited to `main` (a build
+hook for `main`, from Project configuration > Build & deploy > Continuous
+deployment > Build hooks); without it, the workflow only warns. A failing scheduled build never
 reaches either site: the run fails, and the live sites stay on their last good
 build until a run passes.
 

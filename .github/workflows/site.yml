@@ -12,8 +12,9 @@
 # now differs from the lock a live site was built from (GitHub Pages or
 # Netlify). After a green build it deploys to Pages and, because Netlify builds
 # only on pushes to this repo, starts a Netlify build through the build hook in
-# the NETLIFY_BUILD_HOOK secret. A broken source never reaches either site: it
-# fails this run instead, and the live sites stay on their last good build.
+# the NETLIFY_BUILD_HOOK secret of the `netlify` environment. A broken source
+# never reaches either site: it fails this run instead, and the live sites stay
+# on their last good build.
 name: Site
 
 on:
@@ -136,13 +137,16 @@ jobs:
       !cancelled() && needs.build.result == 'success' && needs.check.outputs.netlify == 'true' &&
       github.event_name != 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Holds the NETLIFY_BUILD_HOOK secret; its deployment branches are limited
+    # to main, so no other branch can read the hook.
+    environment: netlify
     steps:
       - name: Trigger a Netlify build
         env:
           HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::warning::Netlify is stale, but NETLIFY_BUILD_HOOK is not set."
+            echo "::warning::Netlify is stale, but the netlify environment has no NETLIFY_BUILD_HOOK secret."
             exit 0
           fi
           curl -fsS -X POST -d '{}' "$HOOK?trigger_title=Sources+changed+%28Site+workflow%29"
