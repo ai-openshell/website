@@ -44,6 +44,14 @@ and Markdown copies. The commits it used are recorded in
 `build/assembled/sources.lock.json`, which the site also publishes at
 `/docs/sources.lock.json`.
 
+Releases are selected at build time, not listed by hand, so publishing a
+release needs no pull request here. The site builds from several source
+repositories, each with its own release cadence, and a pull request per release
+would add a merge for every one of them. It would also review docs that were
+already reviewed and built in their own repository before the tag. A release
+that breaks this build fails the scheduled Site run and never reaches the live
+sites; hold it back with `skip`.
+
 Broken links in fetched versions are warnings, so one repository can't block
 the site. To check a change to a repository's docs, build against a local
 checkout, where broken links are errors:

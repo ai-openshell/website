@@ -13,6 +13,9 @@
 # at or after `since`, newest first. `keep: N` (optional) publishes only the N
 # newest, and `skip` (optional) lists tags never to publish. `versions`
 # (optional) lists more refs by hand; it wins over a tag of the same name.
+# Releases are picked up this way so that publishing one needs no pull request
+# here: the site builds from several repos, and each release's docs were
+# already reviewed and built in its own repo (see CONTRIBUTING.md).
 # `dev` (optional) is a branch built as an extra, unreleased version.
 # `archive` (optional) is a URL where versions this site no longer publishes
 # are still hosted. The version picker and llms.txt link to it.
