@@ -6,8 +6,9 @@
 //   node assembler/assemble.mjs [--base /docs/] [--local core=../OpenShell]
 //     [--sources sources.yml] [--out build/assembled] [--cache .cache/sources]
 //
-//   1. Resolves every listed ref (release tags, plus each source's `dev`
-//      branch) to a commit and fetches only the docs directory at that commit
+//   1. Lists the release tags each source's `releases` rule selects
+//      (releases.mjs), then resolves every ref (those tags, listed versions
+//      and each source's `dev` branch) to a commit and fetches only the docs directory at that commit
 //      (cached by commit in .cache/sources/). Nothing is copied into this repo.
 //   2. Reads each checkout in its own format (adapters.mjs): native
 //      docset.yml, Fern index.yml or mdBook SUMMARY.md.
@@ -30,7 +31,7 @@
 //                     versions.json
 //   nav.json          topics, docsets, versions and each version's sidebar
 //   pages.json        every page with its docset and version
-//   sources.lock.json the commit each version was built from
+//   sources.lock.json the commit each version was built from (also in public/)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,6 +47,7 @@ import { visit } from 'unist-util-visit';
 import YAML from 'yaml';
 import { join, pageKey, parseFrontmatter, read } from './adapters.mjs';
 import { checkout } from './fetch.mjs';
+import { versionsOf } from './releases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -93,7 +95,13 @@ for (const [id, src] of Object.entries(manifest.sources)) {
       local,
     });
   }
-  for (const v of src.versions)
+  let versions = [];
+  try {
+    versions = await versionsOf(src);
+  } catch (e) {
+    errors.push(`sources.${id}.releases: ${e.message}`);
+  }
+  for (const v of versions)
     wanted.push({
       id,
       src,
@@ -453,16 +461,17 @@ writeFile(
     2,
   ),
 );
-writeFile(
-  'sources.lock.json',
-  JSON.stringify(
-    Object.fromEntries(
-      releases.map((r) => [r.name, { repo: r.repo, ref: r.ref, sha: r.sha, path: r.path, format: r.format }]),
-    ),
-    null,
-    2,
+const lock = JSON.stringify(
+  Object.fromEntries(
+    releases.map((r) => [r.name, { repo: r.repo, ref: r.ref, sha: r.sha, path: r.path, format: r.format }]),
   ),
+  null,
+  2,
 );
+writeFile('sources.lock.json', lock);
+// Also published, so a scheduled job can tell whether the live site is stale
+// (scripts/check-deployed.mjs).
+writeFile('public/sources.lock.json', lock);
 
 // ---------- 6. Markdown for agents ----------
 const attr = (node, name) => {

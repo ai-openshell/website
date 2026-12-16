@@ -24,8 +24,8 @@ the docs, such as the landing page, in [`website/`](website/).
 ## How it works
 
 [`sources.yml`](sources.yml) lists each repository, where it's mounted, and
-which tags to publish. The build fetches only the docs directory at each tag or
-branch, checks every link, and builds the docs with
+which releases to publish. The build fetches only the docs directory at each
+tag or branch, checks every link, and builds the docs with
 [Starlight](https://starlight.astro.build/). The newest release of each
 repository is published without a version in the URL, such as
 `/docs/about/overview/`; other versions have their own path, such as
@@ -36,7 +36,13 @@ at `/docs/`, all with one site bar and one search. Every page also has a
 Markdown copy for agents at its URL plus `.md`. The site is hosted on Netlify
 under the CNCF's account.
 
-To publish a new release, add its tag to `sources.yml`.
+New releases publish themselves. Each source's `releases` rule in
+`sources.yml` selects its stable `vX.Y.Z` tags from a given release on, and
+every build lists the tags again. Hourly, the [Site](.github/workflows/site.yml)
+workflow builds the site when a release or a dev branch has changed since the
+live build, then deploys it to GitHub Pages and starts a Netlify build. If that
+build fails, the run fails and the live sites stay as they are.
+To hold back a broken release, add its tag to the rule's `skip` list.
 
 ## Run it locally
 
