@@ -41,7 +41,7 @@ New releases publish themselves. Each source's `releases` rule in
 every build lists the tags again. Hourly, the [Site](.github/workflows/site.yml)
 workflow builds the site when a release or a dev branch has changed since the
 live build, then deploys it to GitHub Pages and starts a Netlify build. If that
-build fails, the live sites stay as they are and the workflow opens an issue.
+build fails, the run fails and the live sites stay as they are.
 To hold back a broken release, add its tag to the rule's `skip` list.
 
 ## Run it locally

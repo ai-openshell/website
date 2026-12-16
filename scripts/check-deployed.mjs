@@ -8,11 +8,9 @@
 // Resolves what a build would publish now (each source's dev branch, the
 // release tags its `releases` rule selects and its listed versions) to commits,
 // without fetching any docs, and compares them with the lock the deployed site
-// was built from. Prints each difference, and writes `stale` (true or false)
-// and `changes` (the differences, one per line) to $GITHUB_OUTPUT when it is
-// set. A missing deployed lock
+// was built from. Prints each difference, and writes `stale=true` or
+// `stale=false` to $GITHUB_OUTPUT when it is set. A missing deployed lock
 // counts as stale. Exits non-zero only on errors.
-import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
@@ -60,10 +58,4 @@ else {
   for (const k of Object.keys(live)) if (!(k in now)) changes.push(`${k}: remove`);
 }
 console.log(changes.length ? changes.join('\n') : 'Up to date.');
-if (process.env.GITHUB_OUTPUT) {
-  const eof = `EOF_${randomUUID()}`;
-  fs.appendFileSync(
-    process.env.GITHUB_OUTPUT,
-    `stale=${changes.length > 0}\nchanges<<${eof}\n${changes.join('\n')}\n${eof}\n`,
-  );
-}
+if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `stale=${changes.length > 0}\n`);

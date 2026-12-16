@@ -104,7 +104,7 @@ describe('releases from a git repo', () => {
       [checkDeployed, `http://127.0.0.1:${port}/docs/sources.lock.json`, '--sources', sources],
       { env: { ...env, GITHUB_OUTPUT: outFile } },
     );
-    return { stdout, stale: fs.readFileSync(outFile, 'utf8').split('\n')[0] };
+    return { stdout, stale: fs.readFileSync(outFile, 'utf8').trim() };
   };
 
   before(async () => {
@@ -148,8 +148,6 @@ describe('releases from a git repo', () => {
     assert.equal(stale, 'stale=true');
     assert.match(stdout, /^alpha@dev: \w{12} -> \w{12}$/m);
     assert.match(stdout, /^alpha@1\.3\.0: add \w{12}$/m);
-    const output = fs.readFileSync(path.join(tmp, 'github-output'), 'utf8');
-    assert.match(output, /^changes<<(EOF_[\w-]+)\n[\s\S]*alpha@1\.3\.0: add \w{12}\n\1\n$/m);
   });
 
   test('a missing deployed lock is stale', async () => {

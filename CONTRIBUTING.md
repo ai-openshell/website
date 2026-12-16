@@ -131,9 +131,8 @@ and, as Netlify builds only when this repository changes, posts to a Netlify
 build hook. The hook's URL is the repository secret `NETLIFY_BUILD_HOOK` (a
 build hook for `main`, from Project configuration > Build & deploy > Build
 hooks); without it, the workflow only warns. A failing scheduled build never
-reaches either site: the workflow opens the issue "Scheduled site build is
-failing", rewrites its description on each failing run, and closes it after the
-next green build.
+reaches either site: the run fails, and the live sites stay on their last good
+build until a run passes.
 
 ## Commits and pull requests
 
