@@ -8,6 +8,11 @@
 # records the commit in build/sources.lock.json.
 #
 # Every source has its own versions, newest first. The first one is "latest".
+# `releases` publishes release tags without a change here: every build lists
+# the repo's stable vX.Y.Z tags (pre-releases are skipped) and publishes those
+# at or after `since`, newest first. `keep: N` (optional) publishes only the N
+# newest, and `skip` (optional) lists tags never to publish. `versions`
+# (optional) lists more refs by hand; it wins over a tag of the same name.
 # `dev` (optional) is a branch built as an extra, unreleased version.
 # `archive` (optional) is a URL where versions this site no longer publishes
 # are still hosted. The version picker and llms.txt link to it.
@@ -43,5 +48,4 @@ sources:
     path: docs
     dev: { ref: main }
     archive: https://docs.nvidia.com/openshell/
-    versions:
-      - { name: "0.1.10", ref: v0.1.10 }
+    releases: { since: v0.1.10 }

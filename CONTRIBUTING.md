@@ -31,13 +31,18 @@ mise run install
 ## How the docs build works
 
 [`sources.yml`](sources.yml) lists each source repository, where it's mounted,
-and which tags to publish; `dev` is a branch built as an extra, unreleased
+and which tags to publish. `releases` selects them on every build: the
+repository's stable `vX.Y.Z` tags from `since` on, newest first
+([`assembler/releases.mjs`](assembler/releases.mjs)). Pre-releases and the tags
+in `skip` are left out, and `keep: N` publishes only the N newest. `versions`
+lists more refs by hand. `dev` is a branch built as an extra, unreleased
 version, and `archive` is a URL where versions no longer published here are
 still hosted, which the version picker and `llms.txt` link to. The assembler ([`assembler/`](assembler/)) fetches only the docs
 directory at each ref, reads it in its own format (Fern `index.yml`, mdBook
 `SUMMARY.md`, or `docset.yml`), and writes the Starlight content, navigation,
 and Markdown copies. The commits it used are recorded in
-`build/assembled/sources.lock.json`.
+`build/assembled/sources.lock.json`, which the site also publishes at
+`/docs/sources.lock.json`.
 
 Broken links in fetched versions are warnings, so one repository can't block
 the site. To check a change to a repository's docs, build against a local
@@ -116,6 +121,19 @@ every pull request and publishes it to GitHub Pages from `main`, under
 `scripts/website.mjs` takes the site root from that base and prefixes the
 website pages' root-relative links with it, so write those links from `/`, such
 as `/docs/about/overview/`.
+
+Hourly, the Site workflow follows the sources: new release tags and each dev
+branch. [`scripts/check-deployed.mjs`](scripts/check-deployed.mjs) resolves
+what a build would publish now, without fetching any docs, and compares it with
+the `/docs/sources.lock.json` of GitHub Pages and of Netlify. When either
+differs, the workflow builds the site. After a green build it deploys to Pages
+and, as Netlify builds only when this repository changes, posts to a Netlify
+build hook. The hook's URL is the repository secret `NETLIFY_BUILD_HOOK` (a
+build hook for `main`, from Project configuration > Build & deploy > Build
+hooks); without it, the workflow only warns. A failing scheduled build never
+reaches either site: the workflow opens the issue "Scheduled site build is
+failing", rewrites its description on each failing run, and closes it after the
+next green build.
 
 ## Commits and pull requests
 

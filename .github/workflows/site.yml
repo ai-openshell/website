@@ -4,9 +4,16 @@
 # Netlify does but under /<repo>/: the website pages at /<repo>/ and the docs at
 # /<repo>/docs/.
 #
-# Runs on pull requests (build only), on changes to main, hourly (to pick up
-# new commits on each source's dev branch), and on demand. A source repo can
-# trigger it with repository_dispatch when it pushes main or a release tag.
+# Runs on pull requests (build only), on changes to main, hourly, and on
+# demand. A source repo can trigger it with repository_dispatch.
+#
+# The hourly run follows the sources: new release tags (sources.yml `releases`)
+# and each source's dev branch. It builds only when what a build would publish
+# now differs from the lock a live site was built from (GitHub Pages or
+# Netlify). After a green build it deploys to Pages and, because Netlify builds
+# only on pushes to this repo, starts a Netlify build through the build hook in
+# the NETLIFY_BUILD_HOOK secret. A broken source never reaches Netlify: it fails
+# this run instead, and the run opens an issue, which the next green run closes.
 name: Site
 
 on:
@@ -26,8 +33,46 @@ concurrency:
   group: site-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  PAGES_LOCK: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/docs/sources.lock.json
+  NETLIFY_LOCK: https://ai-openshell-website.netlify.app/docs/sources.lock.json
+
 jobs:
+  # Compare what a build would publish now with the live sites. No docs are
+  # fetched, only refs resolved.
+  check:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outputs.stale }}
+      netlify: ${{ steps.netlify.outputs.stale }}
+      changes: ${{ steps.netlify.outputs.changes || steps.pages.outputs.changes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - run: npm ci
+      - name: Compare with GitHub Pages
+        id: pages
+        shell: bash
+        run: |
+          echo '### GitHub Pages' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/check-deployed.mjs "$PAGES_LOCK" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare with Netlify
+        id: netlify
+        shell: bash
+        run: |
+          echo '### Netlify' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/check-deployed.mjs "$NETLIFY_LOCK" | tee -a "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: check
+    # Pull requests skip the check; scheduled runs build only when a site is stale.
+    if: >-
+      !cancelled() &&
+      (needs.check.result == 'success' || needs.check.result == 'skipped') &&
+      (github.event_name != 'schedule' || needs.check.outputs.pages == 'true' || needs.check.outputs.netlify == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,15 +108,16 @@ jobs:
           echo '| Version | Ref | Commit | Format |' >> "$GITHUB_STEP_SUMMARY"
           echo '|---|---|---|---|' >> "$GITHUB_STEP_SUMMARY"
           node -e 'for (const [k, v] of Object.entries(require("./build/assembled/sources.lock.json"))) console.log(`| ${k} | ${v.repo}@${v.ref} | ${v.sha.slice(0, 12)} | ${v.format} |`)' >> "$GITHUB_STEP_SUMMARY"
-          cp build/assembled/sources.lock.json build/website/
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: build/website
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -82,3 +128,59 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # A push to main starts a Netlify build by itself; other runs start one only
+  # when Netlify is stale and this build passed.
+  netlify:
+    needs: [check, build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.check.outputs.netlify == 'true' &&
+      github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger a Netlify build
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Netlify is stale, but NETLIFY_BUILD_HOOK is not set."
+            exit 0
+          fi
+          curl -fsS -X POST -d '{}' "$HOOK?trigger_title=Sources+changed+%28Site+workflow%29"
+
+  # While scheduled runs fail, keep one open issue, its description rewritten
+  # by each failing run (so watchers are notified once, not hourly). The next
+  # green build closes it.
+  report:
+    needs: [check, build, deploy, netlify]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Scheduled site build is failing
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      NEEDS: ${{ toJSON(needs) }}
+      CHANGES: ${{ needs.check.outputs.changes }}
+    steps:
+      - name: Open, update or close the failure issue
+        shell: bash
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure") | .key' <<<"$NEEDS" | paste -sd, -)
+          built=$(jq -r '.build.result' <<<"$NEEDS")
+          issue=$(gh issue list --state open --limit 100 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$failed" ]; then
+            # shellcheck disable=SC2016 # the backticks are Markdown
+            body=$(printf 'The hourly Site run fails, so the live sites stay on their last good build.\n\n- Latest failing run: %s\n- Failed jobs: %s\n- At: %s\n\nSources that changed since the live builds:\n\n```\n%s\n```\n\nFix the source, or hold back a broken release by adding its tag to `skip` in its `releases` rule in `sources.yml`. The next green scheduled run closes this issue.\n' \
+              "$RUN_URL" "$failed" "$(date -u '+%Y-%m-%d %H:%M UTC')" "${CHANGES:-(none)}")
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --body "$body"
+            else
+              gh issue create --title "$TITLE" --body "$body"
+            fi
+          elif [ -n "$issue" ] && [ "$built" = success ]; then
+            gh issue close "$issue" --comment "Fixed: $RUN_URL built and deployed."
+          fi
