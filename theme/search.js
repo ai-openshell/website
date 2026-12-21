@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Search for the site bar (site-bar.mjs), on every page. The dialog's data
-// attributes say which Pagefind index to search (data-bundle, data-base-url)
-// and, on the full website, which index to merge (data-merge: the website
-// pages in <root>pagefind-website/, and data-merge-base-url: their root). The Pagefind UI loads on first open.
 const dialog = document.querySelector('.search-dialog');
 const container = dialog?.querySelector('#site-search');
+const versionSelect = dialog?.querySelector('#site-search-version');
 const kbd = document.querySelector('.search-button__kbd');
 if (kbd && /Mac|iPhone|iPad/.test(navigator.platform)) kbd.textContent = '⌘ K';
 
@@ -14,23 +11,57 @@ const ranking = { pageLength: 0.1, termFrequency: 0.1, termSaturation: 2, termSi
 let ready;
 const load = () =>
   (ready ??= new Promise((resolve, reject) => {
-    const { bundle, baseUrl, merge, mergeBaseUrl } = dialog.dataset;
+    const { bundle, baseUrl, merge, mergeBaseUrl, version: currentVersion } = dialog.dataset;
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = `${bundle}pagefind-ui.css`;
     document.head.append(css);
     const js = document.createElement('script');
     js.src = `${bundle}pagefind-ui.js`;
-    js.onload = () => {
-      new window.PagefindUI({
-        element: '#site-search',
-        bundlePath: bundle,
-        baseUrl,
-        // Website pages count half, so a short page doesn't outrank the docs.
-        mergeIndex: merge ? [{ bundlePath: merge, baseUrl: mergeBaseUrl, indexWeight: 0.5, ranking }] : [],
-        showSubResults: true,
-        showImages: false,
-        ranking,
+    js.onload = async () => {
+      const versions = await fetch(`${bundle}versions.json`)
+        .then((response) => (response.ok ? response.json() : []))
+        .catch(() => []);
+      const versionsById = new Map(versions.map((version) => [version.id, version]));
+      const versionBundle = (id) => `${bundle}versions/${id}/`;
+      const mount = () => {
+        const selected = versionSelect.value;
+        const defaultScope = selected === '';
+        const indexes = defaultScope
+          ? versions
+              .filter(({ id, dev }) => dev || id === currentVersion)
+              .map(({ id }) => ({
+                bundlePath: versionBundle(id),
+                baseUrl,
+                indexWeight: id === currentVersion ? 1.3 : 0.8,
+                ranking,
+              }))
+          : [];
+        if (defaultScope && merge)
+          indexes.push({ bundlePath: merge, baseUrl: mergeBaseUrl, indexWeight: 0.5, ranking });
+
+        return new window.PagefindUI({
+          element: '#site-search',
+          bundlePath: versionsById.has(selected) ? versionBundle(selected) : bundle,
+          baseUrl,
+          mergeIndex: indexes,
+          showSubResults: true,
+          showImages: false,
+          ranking,
+        });
+      };
+
+      versionSelect.add(new Option('Recommended', ''));
+      versionSelect.add(new Option('Latest', 'latest'));
+      for (const { id, label } of versions) versionSelect.add(new Option(label, id));
+      versionSelect.parentElement.hidden = versions.length === 0;
+
+      let search = mount();
+      versionSelect.addEventListener('change', () => {
+        const query = container.querySelector('.pagefind-ui__search-input').value;
+        search.destroy();
+        search = mount();
+        if (query) search.triggerSearch(query);
       });
       resolve();
     };
@@ -38,12 +69,10 @@ const load = () =>
     document.head.append(js);
   }));
 
-// Pagefind lists extra metadata as "Section: Go SDK" tags; show just the value,
-// as a label next to the result title.
 if (container)
   new MutationObserver(() => {
-    for (const tag of container.querySelectorAll('.pagefind-ui__result-tag[data-pagefind-ui-meta="section"]')) {
-      const value = tag.textContent.replace(/^Section:\s*/, '');
+    for (const tag of container.querySelectorAll('.pagefind-ui__result-tag[data-pagefind-ui-meta]')) {
+      const value = tag.textContent.replace(/^(Section|Version):\s*/, '').trimEnd();
       if (tag.textContent !== value) tag.textContent = value;
     }
   }).observe(container, { childList: true, subtree: true, characterData: true });
@@ -59,6 +88,7 @@ if (dialog) {
   // Arrow keys move between the search field and the results (pages, their
   // sections, and the "Load more" button); Enter opens the focused result.
   dialog.addEventListener('keydown', (e) => {
+    if (e.target === versionSelect) return;
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const input = dialog.querySelector('.pagefind-ui__search-input');
     const items = [...dialog.querySelectorAll('.pagefind-ui__result-link, .pagefind-ui__button')];
