@@ -45,7 +45,7 @@ import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import YAML from 'yaml';
-import { join, pageKey, parseFrontmatter, read } from './adapters.mjs';
+import { join, pageKey, parseFrontmatter, read, textOf } from './adapters.mjs';
 import { checkout } from './fetch.mjs';
 import { versionsOf } from './releases.mjs';
 
@@ -130,8 +130,6 @@ console.log(`fetched ${wanted.length} versions in ${((Date.now() - t0) / 1000).t
 // ---------- 2. read ----------
 const parserMdx = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkFrontmatter);
 const parserMd = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter);
-const textOf = (n) =>
-  n.type === 'text' || n.type === 'inlineCode' ? n.value : (n.children ?? []).map(textOf).join('');
 // Apply fn to the parts of a page outside code (fenced blocks and inline code).
 const outsideCode = (body, fn) =>
   body
