@@ -330,6 +330,11 @@
   font-size: 0.75rem;
   font-weight: 500;
 }
+#site-search .pagefind-ui__result-tag[data-pagefind-ui-meta="version"] {
+  background: none;
+  color: var(--os-muted);
+  font-variant-numeric: tabular-nums;
+}
 #site-search .pagefind-ui__result-title {
   padding-inline-end: 6rem;
 }

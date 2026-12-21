@@ -8,7 +8,7 @@ import PageActions from '../PageActions.astro';
 const { id, entry } = Astro.locals.starlightRoute;
 const { description } = entry.data;
 const page = pageFor(id);
-const version = page?.source ? (page.dev && !page.latest ? 'Dev' : page.version) : undefined;
+const version = page?.source ? (page.dev ? 'Dev' : page.latest ? 'Latest' : page.version) : undefined;
 // Where the page sits, for search results: the docset in a topic with several
 // (Go SDK), else the topic (Core, SDKs).
 const ds = Astro.locals.osVersion?.docsets;
