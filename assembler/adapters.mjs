@@ -17,7 +17,13 @@
 //   mdbook  SUMMARY.md + Markdown (pages named by file path)
 import fs from 'node:fs';
 import path from 'node:path';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import YAML from 'yaml';
+
+const markdown = unified().use(remarkParse);
+export const textOf = (node) =>
+  node.type === 'text' || node.type === 'inlineCode' ? node.value : (node.children ?? []).map(textOf).join('');
 
 const walk = (dir) =>
   fs
@@ -114,7 +120,24 @@ function fern(dir, problems) {
     }
     const page = loadPage(dir, relPath, '', label);
     page.key = page.data.slug ? String(page.data.slug).replace(/^\/|\/$/g, '') : defaultKey;
-    page.label = label ?? page.data['sidebar-title'] ?? page.data.title;
+    page.label = [label, page.data['sidebar-title'], page.data.title].find(
+      (value) => typeof value === 'string' && value.trim(),
+    );
+    if (!page.label) {
+      page.label = path
+        .basename(relPath, path.extname(relPath))
+        .replace(/[-_]+/g, ' ')
+        .replace(/(^|\s)\p{L}/gu, (letter) => letter.toUpperCase());
+      const heading = markdown
+        .parse(page.body)
+        .children.find((node) => node.type !== 'html' || !node.value.startsWith('<!--'));
+      const title = heading?.type === 'heading' && heading.depth === 1 && textOf(heading).trim();
+      page.data.title = title || page.label;
+      if (title) {
+        const { start, end } = heading.position;
+        page.body = page.body.slice(0, start.offset) + page.body.slice(end.offset).replace(/^(?:[ \t]*\r?\n)+/, '');
+      }
+    }
     pages.push(page);
     return { type: 'page', key: page.key, label: page.label };
   };

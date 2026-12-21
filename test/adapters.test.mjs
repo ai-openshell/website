@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +70,41 @@ describe('native (docset.yml)', () => {
 
 describe('fern (index.yml)', () => {
   const docs = readFixture('fern');
+
+  test('recovers titles for folder pages without metadata', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fern-folder-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(dir, 'kubernetes'));
+    fs.writeFileSync(path.join(dir, 'index.yml'), 'navigation:\n  - folder: kubernetes\n    title: Kubernetes\n');
+    const pages = {
+      'migrate-gateway-config.mdx': '<!-- license -->\n\n# Migrate to `gatewayConfig`\n\n## Compatibility\n',
+      'named.mdx': '---\ntitle: Named page\nsidebar-title: Short label\n---\nBody.\n',
+      'without-heading.md': '---\ntitle: " "\n---\nBody.\n',
+    };
+    for (const [file, source] of Object.entries(pages)) {
+      fs.writeFileSync(path.join(dir, 'kubernetes', file), source);
+    }
+
+    const problems = [];
+    const result = read(dir, problems);
+    assert.deepEqual(problems, []);
+    const migration = result.pages.find((page) => page.key === 'kubernetes/migrate-gateway-config');
+    assert.deepEqual(
+      result.nav[0].items.find((item) => item.key === migration.key),
+      {
+        type: 'page',
+        key: 'kubernetes/migrate-gateway-config',
+        label: 'Migrate Gateway Config',
+      },
+    );
+    assert.equal(migration.data.title, 'Migrate to gatewayConfig');
+    assert.equal(migration.body, '<!-- license -->\n\n## Compatibility\n');
+    assert.equal(result.pages.find((page) => page.key === 'kubernetes/named').label, 'Short label');
+    const withoutHeading = result.pages.find((page) => page.key === 'kubernetes/without-heading');
+    assert.equal(withoutHeading.label, 'Without Heading');
+    assert.equal(withoutHeading.data.title, 'Without Heading');
+    assert.equal(withoutHeading.body, 'Body.\n');
+  });
 
   test('names pages by section and page slugs, like Fern', () => {
     assert.equal(docs.format, 'fern');
