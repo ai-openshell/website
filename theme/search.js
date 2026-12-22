@@ -49,7 +49,7 @@ const load = () =>
           showImages: false,
           processResult: (result) => {
             const { version, ...meta } = result.meta;
-            if (version && version !== versionLabel) meta.version = `Opens in ${version} docs`;
+            if (version && version !== versionLabel) meta.version = version;
             return { ...result, meta };
           },
           ranking,
@@ -76,9 +76,18 @@ const load = () =>
 
 if (container)
   new MutationObserver(() => {
-    for (const tag of container.querySelectorAll('.pagefind-ui__result-tag[data-pagefind-ui-meta]')) {
-      const value = tag.textContent.replace(/^(Section|Version):\s*/, '').trimEnd();
+    for (const tag of container.querySelectorAll('[data-pagefind-ui-meta="section"]')) {
+      const value = tag.textContent.replace(/^Section:\s*/, '').trimEnd();
       if (tag.textContent !== value) tag.textContent = value;
+    }
+    for (const tag of container.querySelectorAll('[data-pagefind-ui-meta="version"]:not(:has(strong))')) {
+      const value = Array.from(tag.childNodes).findLast(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+      );
+      if (!value) continue;
+      const strong = document.createElement('strong');
+      value.before(strong);
+      strong.append(value);
     }
   }).observe(container, { childList: true, subtree: true, characterData: true });
 

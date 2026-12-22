@@ -339,6 +339,9 @@
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
+#site-search .pagefind-ui__result-tag[data-pagefind-ui-meta="version"] strong {
+  font-weight: 700;
+}
 #site-search .pagefind-ui__result-title {
   padding-inline-end: 6rem;
 }
