@@ -89,7 +89,7 @@ GitHub, and theme toggle. The docs header
 (`theme/site-bar.css`) and scripts (`theme/search.js`,
 `theme/theme-toggle.js`), so change the bar only in `theme/`.
 
-The shared search dialog uses [Pagefind](https://pagefind.app/). After Astro renders the docs, `scripts/index-docs.mjs` builds one index for Latest and a separate index for each published Dev or older version. Recommended search includes Latest and Dev. When a reader opens search from Dev or an older release, Pagefind gives that version more weight. Readers can use the Version selector to search one version, and results show their documentation version.
+The shared search dialog uses [Pagefind](https://pagefind.app/). After Astro renders the docs, `scripts/index-docs.mjs` builds one index for Latest and a separate index for each published Dev or older version. Recommended search includes Latest and Dev. When a reader opens search from Dev or an older release, Pagefind gives that version more weight. Readers can use the Version selector to search one version. Search results name the destination version when it differs from the page the reader is on.
 
 When `WEBSITE=1`, as on Netlify and in `mise run website`, Recommended search also includes the index of website pages. The website index has half the weight of the Latest docs index.
 

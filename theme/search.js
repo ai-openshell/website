@@ -11,7 +11,7 @@ const ranking = { pageLength: 0.1, termFrequency: 0.1, termSaturation: 2, termSi
 let ready;
 const load = () =>
   (ready ??= new Promise((resolve, reject) => {
-    const { bundle, baseUrl, merge, mergeBaseUrl, version: currentVersion } = dialog.dataset;
+    const { bundle, baseUrl, merge, mergeBaseUrl, version: currentVersion, versionLabel = 'Latest' } = dialog.dataset;
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = `${bundle}pagefind-ui.css`;
@@ -47,6 +47,11 @@ const load = () =>
           mergeIndex: indexes,
           showSubResults: true,
           showImages: false,
+          processResult: (result) => {
+            const { version, ...meta } = result.meta;
+            if (version && version !== versionLabel) meta.version = `Opens in ${version} docs`;
+            return { ...result, meta };
+          },
           ranking,
         });
       };
