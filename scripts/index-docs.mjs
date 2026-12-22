@@ -16,7 +16,7 @@ for (const page of pages) {
     continue;
   }
   const id = `${encodeURIComponent(page.source)}/${encodeURIComponent(page.version)}`;
-  if (!versions.has(id)) versions.set(id, { id, label: page.dev ? 'Dev' : page.version, dev: !!page.dev, pages: [] });
+  if (!versions.has(id)) versions.set(id, { id, label: page.dev ? 'dev' : page.version, dev: !!page.dev, pages: [] });
   versions.get(id).pages.push(page);
 }
 

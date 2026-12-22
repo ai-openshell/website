@@ -260,10 +260,17 @@
   padding: 0.35rem 0;
 }
 #site-search .pagefind-ui__result-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 0.75rem;
   padding: 0.5rem 0.75rem;
 }
+#site-search .pagefind-ui__result-inner > * {
+  grid-column: 1 / -1;
+}
 #site-search .pagefind-ui__result-inner > .pagefind-ui__result-title {
-  order: -2;
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -316,13 +323,14 @@
 #site-search .pagefind-ui__result-link:focus-visible::after {
   box-shadow: inset 3px 0 0 var(--os-accent);
 }
-#site-search .pagefind-ui__result-tags {
-  display: contents;
+#site-search .pagefind-ui__result-inner > .pagefind-ui__result-tags {
+  grid-area: 1 / 2;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  margin: 0;
 }
 #site-search .pagefind-ui__result-tag[data-pagefind-ui-meta="section"] {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.75rem;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--os-accent) 14%, transparent);
@@ -331,8 +339,6 @@
   font-weight: 500;
 }
 #site-search .pagefind-ui__result-tag[data-pagefind-ui-meta="version"] {
-  order: -1;
-  margin: 0.2rem 0 0 1.625rem;
   padding: 0;
   background: none;
   color: var(--os-muted);
@@ -341,9 +347,6 @@
 }
 #site-search .pagefind-ui__result-tag[data-pagefind-ui-meta="version"] strong {
   font-weight: 700;
-}
-#site-search .pagefind-ui__result-title {
-  padding-inline-end: 6rem;
 }
 /* Type scale of the rest of the site: semibold titles, a regular-weight query,
    and excerpts at the docs' small-text size (Pagefind defaults to bold and

@@ -56,7 +56,7 @@ export function pageFor(id: string): Page | undefined {
 }
 export function versionLabelFor(page: Page | undefined) {
   if (!page?.source) return undefined;
-  return page.dev ? 'Dev' : page.latest ? 'Latest' : page.version;
+  return page.dev ? 'dev' : page.latest ? 'Latest' : page.version;
 }
 
 // nav.json and pages.json are generated together, so a lookup that fails
