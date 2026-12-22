@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // Title + page actions + description.
 import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { pageFor, versionLabelFor } from '../../versioning';
 import PageActions from '../PageActions.astro';
 
-const { description } = Astro.locals.starlightRoute.entry.data;
+const { id, entry } = Astro.locals.starlightRoute;
+const { description } = entry.data;
+const version = versionLabelFor(pageFor(id));
 // Where the page sits, for search results: the docset in a topic with several
 // (Go SDK), else the topic (Core, SDKs).
 const ds = Astro.locals.osVersion?.docsets;
 const section = ds && ((ds.topic.landing && ds.items.find((d) => d.current)?.title) || ds.topic.label);
 ---
 
+{version && <span hidden data-pagefind-meta={`version:${version}`} />}
 {section && <span hidden data-pagefind-meta={`section:${section}`} />}
 <div class="os-title">
   <Default />

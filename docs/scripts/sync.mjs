@@ -8,7 +8,6 @@
 // Per page it also sets:
 //   slug      explicit, so version segments like "0.1.8" keep their dots
 //   banner    on dev and older versions, linking to the same page in the latest release
-//   pagefind  false on dev and older versions, so search returns the latest docs only
 //   template  splash on topic overview pages (no sidebar)
 // ```mermaid code blocks become SVG diagrams, rendered here with pele (the
 // Markdown copies keep the source).
@@ -73,7 +72,7 @@ for (const file of fs.readdirSync(docsDir, { recursive: true })) {
   } else if (page.source && !page.latest) {
     banner = `You are viewing ${d.title} ${page.version}. The latest version is ${d.latest}. <a href="${latestHref(page)}">Go to the latest version</a>.`;
   }
-  if (banner) fm += `\npagefind: false\nbanner:\n  content: ${str(banner)}`;
+  if (banner) fm += `\nbanner:\n  content: ${str(banner)}`;
   const mdx = file.endsWith('.mdx');
   const raw = src.slice(m[0].length);
   let body = mermaid(raw, file, mdx);

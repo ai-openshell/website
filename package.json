@@ -6,7 +6,7 @@
     "assemble": "node assembler/assemble.mjs",
     "sync": "node docs/scripts/sync.mjs",
     "build": "npm run assemble && npm run site",
-    "site": "npm run sync && astro build --root docs && node scripts/redirects.mjs docs/dist",
+    "site": "npm run sync && astro build --root docs && node scripts/index-docs.mjs && node scripts/redirects.mjs docs/dist",
     "website": "node scripts/website.mjs docs/dist build/website",
     "dev": "npm run sync && astro dev --root docs",
     "lint": "biome ci --error-on-warnings .",

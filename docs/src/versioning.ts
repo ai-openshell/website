@@ -54,6 +54,11 @@ export const markdownHref = (pathname: string) =>
 export function pageFor(id: string): Page | undefined {
   return bySlug.get(id.replace(/^\/|\/$/g, ''));
 }
+export function versionLabelFor(page: Page | undefined) {
+  if (!page?.source) return undefined;
+  return page.dev ? 'dev' : page.latest ? 'Latest' : page.version;
+}
+
 // nav.json and pages.json are generated together, so a lookup that fails
 // means the generated data is inconsistent.
 function must<T>(value: T | undefined, what: string): T {

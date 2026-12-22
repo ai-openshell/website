@@ -22,7 +22,7 @@ const CLOSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
  *   shares a host with other sites (GitHub Pages: '/<repo>/'); prefixes the
  *   site links in nav.json, which are written from the website root
  * @param {string} [opts.current] href of the current site link (e.g. '/docs/'), marked as the current page
- * @param {{ bundlePath: string, baseUrl: string, merge?: string }} opts.search
+ * @param {{ bundlePath: string, baseUrl: string, merge?: string, version?: string, versionLabel?: string }} opts.search
  *   the Pagefind index to search, and optionally a second index to merge
  *   (the website pages' <root>pagefind-website/, with URLs under root)
  */
@@ -37,6 +37,8 @@ export function siteBar({ root = '/', current, search }) {
   const data = [
     ['bundle', search.bundlePath],
     ['base-url', search.baseUrl],
+    ['version', search.version],
+    ['version-label', search.versionLabel],
     ['merge', search.merge],
     ['merge-base-url', search.merge && root],
   ]
@@ -55,6 +57,10 @@ ${THEME}
 <dialog class="search-dialog" aria-label="Search"${data}>
 <div class="search-dialog__frame">
 <button type="button" class="search-dialog__close" data-search-close aria-label="Close search">${CLOSE}</button>
+<div class="search-dialog__version" hidden>
+<label for="site-search-version">Version</label>
+<select id="site-search-version"></select>
+</div>
 <div id="site-search"></div>
 </div>
 </dialog>`;

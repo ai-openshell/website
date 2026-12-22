@@ -69,9 +69,8 @@ export default defineConfig({
       // Sidebar, pagination, topic tabs and the version picker all follow the
       // version context of the current page; see src/versioning.ts.
       routeMiddleware: './src/routeData.ts',
-      // Starlight builds the Pagefind index; the site bar's search
-      // (theme/search.js) shows it instead of Starlight's search box.
-      pagefind: true,
+      // scripts/index-docs.mjs builds separate Pagefind indexes by version.
+      pagefind: false,
     }),
   ],
 });
