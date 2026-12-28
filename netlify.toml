@@ -22,3 +22,12 @@ WEBSITE = "1"
 for = "/*"
 [headers.values]
 Vary = "Accept"
+
+# Core moved its gateway container deployment page to the Desktop docs. A
+# redirect applies only while no file exists at the path, so it takes effect
+# once the core release without the page is the latest. The page itself stays
+# reachable under /docs/<version>/ for the releases that still have it.
+[[redirects]]
+from = "/docs/how-it-works/gateways/container-deployment"
+to = "/docs/desktop/gateways/container-deployment/"
+status = 301
