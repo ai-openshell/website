@@ -62,4 +62,6 @@ sources:
     mount: desktop
     repo: ai-openshell/desktop
     path: docs
-    dev: { ref: main }
+    # Temporary: pinned to the docs commit of ai-openshell/desktop#188 so this PR
+    # builds before it merges. Change back to `main` once #188 is merged.
+    dev: { ref: c65bffd305aa6c8a78ae6a7e7c6307b017195d49 }
