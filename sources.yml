@@ -41,6 +41,9 @@ topics:
   - id: core
     label: Core
     sources: [core]
+  - id: desktop
+    label: Desktop Drivers
+    sources: [desktop]
 
 sources:
   core:
@@ -52,3 +55,11 @@ sources:
     dev: { ref: main }
     archive: https://docs.nvidia.com/openshell/
     releases: { since: v0.1.10 }
+
+  desktop:
+    title: OpenShell Desktop Drivers
+    description: Docker, Podman, and MicroVM compute drivers for OpenShell.
+    mount: desktop
+    repo: ai-openshell/desktop
+    path: docs
+    dev: { ref: main }

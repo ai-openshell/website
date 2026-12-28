@@ -20,6 +20,7 @@ the docs, such as the landing page, in [`website/`](website/).
 | Docset    | Repository                                                          | Path        | Dev branch |
 | --------- | ------------------------------------------------------------------- | ----------- | ---------- |
 | OpenShell | [ai-openshell/openshell](https://github.com/ai-openshell/openshell) | `docs/`     | `main`     |
+| Desktop Drivers | [ai-openshell/desktop](https://github.com/ai-openshell/desktop) | `docs/` | `main` |
 
 ## How it works
 
