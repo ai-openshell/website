@@ -52,7 +52,9 @@ sources:
     mount: ""
     repo: ai-openshell/openshell
     path: docs
-    dev: { ref: main }
+    # Temporary: pinned to the commit of ai-openshell/openshell#6919 so the preview
+    # shows core without the driver docs. Change back to `main` once #6919 is merged.
+    dev: { ref: 4f4507ea62bc74401c02705ba799c1286d12ded9 }
     archive: https://docs.nvidia.com/openshell/
     releases: { since: v0.1.10 }
 
