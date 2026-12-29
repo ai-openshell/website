@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Docs builder package
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable package version (without v)
+        type: string
+        required: true
+        default: "0.1.0"
+      publish:
+        description: Publish to npm after testing (main only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - run: npm ci
+      - name: Pack and test as a consumer
+        env:
+          VERSION: ${{ inputs.version || '0.1.0' }}
+        run: |
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Expected a stable version such as 0.1.0' >&2
+            exit 1
+          fi
+          npm run docs:pack -- --version "$VERSION"
+          tarball="ai-openshell-docs-build-$VERSION.tgz"
+          node test/docs-builder-smoke.mjs "build/package/$tarball"
+          (cd build/package && sha256sum "$tarball" > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: docs-builder
+          path: build/package/
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: docs-builder-npm
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@ai-openshell/docs-build
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24.20.0"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: docs-builder
+          path: release
+      - name: Publish the tested tarball with npm trusted publishing
+        working-directory: release
+        env:
+          VERSION: ${{ inputs.version }}
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        run: |
+          sha256sum --check SHA256SUMS
+          tarball="ai-openshell-docs-build-$VERSION.tgz"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+          existing=$(npm view "@ai-openshell/docs-build@$VERSION" dist.integrity || true)
+          if [[ -n "$existing" ]]; then
+            if [[ "$existing" != "$integrity" ]]; then
+              echo 'That version already exists with different content' >&2
+              exit 1
+            fi
+            echo "Version $VERSION was already published with matching integrity."
+          else
+            npm publish "./$tarball" --access public --ignore-scripts
+          fi
+          printf 'Published @ai-openshell/docs-build@%s\n\nIntegrity: %s\n' "$VERSION" "$integrity" >> "$GITHUB_STEP_SUMMARY"

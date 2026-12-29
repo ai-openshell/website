@@ -23,6 +23,7 @@ const version =
 const bar = siteBar({
   root,
   current: base,
+  previewBase: process.env.DOCS_PREVIEW === '1' ? base : undefined,
   search: {
     bundlePath: `${base}pagefind/`,
     baseUrl: base,

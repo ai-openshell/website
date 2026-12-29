@@ -59,8 +59,9 @@ for (let i = 0; i < argv.length; i++) {
   const k = argv[i].slice(2);
   const v = argv[i + 1];
   if (k === 'local') {
-    const [id, p] = v.split('=');
-    locals[id] = path.resolve(p);
+    const separator = v.indexOf('=');
+    if (separator < 1 || separator === v.length - 1) throw new Error('--local expects <source>=<checkout>');
+    locals[v.slice(0, separator)] = path.resolve(v.slice(separator + 1));
   } else args[k] = v;
   i++;
 }

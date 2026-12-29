@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url));
+const tarball = path.resolve(process.argv[2]);
+const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8' });
+const git = (cwd, ...args) =>
+  run('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], cwd);
+
+async function serve(t, dir) {
+  const server = http.createServer((req, res) => {
+    const name = new URL(req.url, 'http://localhost').pathname;
+    try {
+      res.end(fs.readFileSync(path.join(dir, name.endsWith('/') ? `${name}index.html` : name)));
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  t.after(() => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve()))));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+test('an installed tarball builds local docs, serves preview routes, and rejects broken links', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-builder-smoke-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const files = run('tar', ['-tzf', tarball], tmp).trim().split('\n');
+  assert(files.includes('package/npm-shrinkwrap.json'));
+  assert(files.every((file) => !/(?:^|\/)(?:node_modules|\.cache|dist|build|\.git)(?:\/|$)/.test(file)));
+  const consumer = path.join(tmp, 'consumer');
+  fs.mkdirSync(consumer);
+  fs.writeFileSync(path.join(consumer, 'package.json'), '{"private":true}');
+  run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball], consumer);
+  const bin = path.join(consumer, 'node_modules/.bin/openshell-docs');
+  const alpha = path.join(tmp, 'alpha = checkout');
+  const beta = path.join(tmp, 'beta checkout');
+  for (const [fixture, dir] of [
+    ['alpha', alpha],
+    ['beta', beta],
+  ]) {
+    fs.cpSync(path.join(fixtures, fixture), dir, { recursive: true });
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'fixture');
+  }
+  const manifest = path.join(tmp, 'sources.yml');
+  const source = (repo, mount) => ({
+    repo,
+    mount,
+    path: 'docs',
+    dev: { ref: 'main' },
+    versions: [{ ref: 'does-not-exist' }],
+  });
+  fs.writeFileSync(
+    manifest,
+    JSON.stringify({
+      site: { title: 'Test' },
+      topics: [
+        { id: 'alpha', label: 'Alpha', sources: ['alpha'] },
+        { id: 'beta', label: 'Beta', sources: ['beta'] },
+      ],
+      sources: { alpha: source(alpha, ''), beta: source(beta, 'beta') },
+    }),
+  );
+  const page = path.join(alpha, 'docs/index.mdx');
+  fs.appendFileSync(page, '\n## Uncommitted preview marker\n\n<CommandTerminal command="echo preview" />\n');
+  const args = ['build', '--source', 'alpha', '--checkout', alpha, '--sources', manifest];
+  const preview = path.join(tmp, 'preview');
+  run(bin, [...args, '--out', preview], consumer);
+  const origin = await serve(t, preview);
+  const get = async (route) => {
+    const response = await fetch(origin + route);
+    assert.equal(response.status, 200, route);
+    return response.text();
+  };
+  const html = await get('/docs/');
+  assert.match(html, /id="uncommitted-preview-marker"/);
+  assert.match(html, /name="robots" content="noindex/);
+  assert.doesNotMatch(html, /https:\/\/ai-openshell\.github\.io/);
+  assert.match(html, /href="\/docs\/beta\/intro\/"/);
+  assert.match(await get('/docs/beta/intro/'), /Beta intro/);
+  assert.match(await get('/docs/guide/'), /id="setup"/);
+  assert.match(await get('/docs/favicon.svg'), /<svg/);
+  assert.match(await get('/'), /url=\/docs\//);
+  assert.match(await get('/_headers'), /X-Robots-Tag: noindex/);
+  assert.deepEqual(Object.keys(JSON.parse(await get('/docs/sources.lock.json'))).sort(), ['alpha@dev', 'beta@dev']);
+
+  const rootPreview = path.join(tmp, 'root-preview');
+  run(bin, [...args, '--base', '/', '--out', rootPreview], consumer);
+  assert.match(fs.readFileSync(path.join(rootPreview, 'index.html'), 'utf8'), /href="\/beta\/intro\/"/);
+  assert(fs.existsSync(path.join(rootPreview, 'favicon.svg')));
+  assert.equal(fs.existsSync(path.join(rootPreview, 'docs')), false);
+
+  const rerun = spawnSync(bin, [...args, '--out', preview], { cwd: consumer, encoding: 'utf8' });
+  assert.notEqual(rerun.status, 0);
+  assert.match(rerun.stderr, /output already exists/);
+  fs.appendFileSync(page, '\n[Missing page](/missing) and [Missing heading](/guide#missing).\n');
+  const brokenOut = path.join(tmp, 'broken');
+  const broken = spawnSync(bin, [...args, '--out', brokenOut], { cwd: consumer, encoding: 'utf8' });
+  assert.notEqual(broken.status, 0);
+  assert.match(broken.stderr, /broken link "\/missing"/);
+  assert.match(broken.stderr, /missing heading "\/guide#missing"/);
+  assert.equal(fs.existsSync(brokenOut), false);
+});

@@ -61,8 +61,20 @@ node assembler/assemble.mjs --base /docs/ --local core=../OpenShell
 BASE_PATH=/docs/ npm run site
 ```
 
-Pull request previews for source repositories are tracked in
-[#2](https://github.com/ai-openshell/website/issues/2).
+## Source repository previews
+
+The [docs builder](builder/README.md) packages the assembler, site shell, and theme for source repository previews. Pack and test it without publishing:
+
+```shell
+mise exec -- npm run docs:pack
+mise exec -- node test/docs-builder-smoke.mjs build/package/ai-openshell-docs-build-0.1.0.tgz
+```
+
+The [Docs builder package workflow](.github/workflows/release-docs-builder.yml) uploads the tested tarball on pull requests. Install that tarball in a separate project to try the CLI against another source checkout before a release. Netlify rollout for source repositories is tracked in [#2](https://github.com/ai-openshell/website/issues/2).
+
+To release from `main`, first set up the main-only `npm` GitHub environment through the infra repository. In the npm package settings, authorize `ai-openshell/website`, `release-docs-builder.yml`, and the `npm` environment as a trusted publisher. If npm requires an existing package, an org maintainer can bootstrap it with a reviewed prerelease on the `next` dist-tag using npm login and 2FA. Configure the trust relationship when ready for the first GitHub publish; npm expires unused configurations after two days.
+
+Dispatch **Docs builder package** on `main` with the next stable version. Leave **publish** unchecked to test and download the artifact. When ready, dispatch with **publish** checked to publish the tested tarball via OIDC, without an npm token. Check the package's npm provenance and install that version in a clean consumer before updating source repositories.
 
 ## Website pages
 
