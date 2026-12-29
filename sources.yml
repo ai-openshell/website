@@ -42,7 +42,7 @@ topics:
     label: Core
     sources: [core]
   - id: desktop
-    label: Desktop Drivers
+    label: Desktop
     sources: [desktop]
 
 sources:
@@ -59,11 +59,11 @@ sources:
     releases: { since: v0.1.10 }
 
   desktop:
-    title: OpenShell Desktop Drivers
-    description: Docker, Podman, and MicroVM compute drivers for OpenShell.
+    title: OpenShell on Desktop
+    description: Run OpenShell on a single machine with the Docker, Podman, or MicroVM compute driver.
     mount: desktop
     repo: ai-openshell/desktop
     path: docs
     # Temporary: pinned to the docs commit of ai-openshell/desktop#188 so this PR
     # builds before it merges. Change back to `main` once #188 is merged.
-    dev: { ref: c65bffd305aa6c8a78ae6a7e7c6307b017195d49 }
+    dev: { ref: b24473bb988b6adbe4638a3175c35d4d0a4331dd }
