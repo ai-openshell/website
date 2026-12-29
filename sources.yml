@@ -41,6 +41,9 @@ topics:
   - id: core
     label: Core
     sources: [core]
+  - id: desktop
+    label: Desktop
+    sources: [desktop]
 
 sources:
   core:
@@ -49,6 +52,18 @@ sources:
     mount: ""
     repo: ai-openshell/openshell
     path: docs
-    dev: { ref: main }
+    # Temporary: pinned to the commit of ai-openshell/openshell#6919 so the preview
+    # shows core without the driver docs. Change back to `main` once #6919 is merged.
+    dev: { ref: 9316e43775bae9e9355b597447713a0f977c2c1b }
     archive: https://docs.nvidia.com/openshell/
     releases: { since: v0.1.10 }
+
+  desktop:
+    title: OpenShell on Desktop
+    description: Run OpenShell on a single machine with the Docker, Podman, or MicroVM compute driver.
+    mount: desktop
+    repo: ai-openshell/desktop
+    path: docs
+    # Temporary: pinned to the docs commit of ai-openshell/desktop#188 so this PR
+    # builds before it merges. Change back to `main` once #188 is merged.
+    dev: { ref: aa4515f3747649d780106c68adef827358be3d87 }
