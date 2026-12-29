@@ -54,7 +54,7 @@ sources:
     path: docs
     # Temporary: pinned to the commit of ai-openshell/openshell#6919 so the preview
     # shows core without the driver docs. Change back to `main` once #6919 is merged.
-    dev: { ref: 4f4507ea62bc74401c02705ba799c1286d12ded9 }
+    dev: { ref: 9316e43775bae9e9355b597447713a0f977c2c1b }
     archive: https://docs.nvidia.com/openshell/
     releases: { since: v0.1.10 }
 
@@ -66,4 +66,4 @@ sources:
     path: docs
     # Temporary: pinned to the docs commit of ai-openshell/desktop#188 so this PR
     # builds before it merges. Change back to `main` once #188 is merged.
-    dev: { ref: b24473bb988b6adbe4638a3175c35d4d0a4331dd }
+    dev: { ref: 920457f6e3049e9fe62b5c16163997ce4c19ca4d }
