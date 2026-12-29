@@ -66,4 +66,4 @@ sources:
     path: docs
     # Temporary: pinned to the docs commit of ai-openshell/desktop#188 so this PR
     # builds before it merges. Change back to `main` once #188 is merged.
-    dev: { ref: 2956bb613608bdc7157af4587ec03aed6437dc76 }
+    dev: { ref: aa4515f3747649d780106c68adef827358be3d87 }
