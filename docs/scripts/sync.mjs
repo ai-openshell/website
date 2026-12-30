@@ -37,6 +37,7 @@ const latestHref = (p) => {
   return href(v.pages.includes(p.key) ? [v.prefix, p.key].filter(Boolean).join('/') : v.first);
 };
 const str = (v) => JSON.stringify(v);
+const preview = process.env.DOCS_PREVIEW === '1';
 
 let diagrams = 0;
 const failed = [];
@@ -67,7 +68,9 @@ for (const file of fs.readdirSync(docsDir, { recursive: true })) {
   if (!page.source) fm += `\ntemplate: splash`;
   const d = page.source && nav.docsets[page.source];
   let banner;
-  if (page.dev && !page.latest) {
+  if (preview) {
+    banner = 'Docs preview. This is not the published documentation.';
+  } else if (page.dev && !page.latest) {
     banner = `These docs are for the development version. <a href="${latestHref(page)}">Go to the latest released version (${d.latest})</a>.`;
   } else if (page.source && !page.latest) {
     banner = `You are viewing ${d.title} ${page.version}. The latest version is ${d.latest}. <a href="${latestHref(page)}">Go to the latest version</a>.`;

@@ -86,9 +86,12 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   const html = await get('/docs/');
   assert.match(html, /id="uncommitted-preview-marker"/);
   assert.match(html, /name="robots" content="noindex/);
+  assert.match(html, /Docs preview\. This is not the published documentation\./);
   assert.doesNotMatch(html, /https:\/\/ai-openshell\.github\.io/);
   assert.match(html, /href="\/docs\/beta\/intro\/"/);
-  assert.match(await get('/docs/beta/intro/'), /Beta intro/);
+  const companion = await get('/docs/beta/intro/');
+  assert.match(companion, /Beta intro/);
+  assert.match(companion, /Docs preview\. This is not the published documentation\./);
   assert.match(await get('/docs/guide/'), /id="setup"/);
   assert.match(await get('/docs/favicon.svg'), /<svg/);
   assert.match(await get('/'), /url=\/docs\//);
