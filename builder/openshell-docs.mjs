@@ -21,18 +21,41 @@ function run(script, args, cwd, env) {
   if (result.status !== 0) throw new Error(`${script} failed (${result.signal ?? result.status})`);
 }
 
+function dependencyDir(name, resolver) {
+  const dir = resolver.resolve
+    .paths(name)
+    .map((p) => path.join(p, name))
+    .find((p) => fs.existsSync(path.join(p, 'package.json')));
+  if (!dir) throw new Error(`missing dependency ${name}`);
+  return fs.realpathSync(dir);
+}
+
+function linkPackage(from, to) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.symlinkSync(from, to, 'junction');
+}
+
 function linkDependencies(workspace) {
   const modules = path.join(workspace, 'node_modules');
-  fs.mkdirSync(modules);
   for (const name of Object.keys(pkg.dependencies)) {
-    const dir = require.resolve
-      .paths(name)
-      .map((p) => path.join(p, name))
-      .find((p) => fs.existsSync(path.join(p, 'package.json')));
-    if (!dir) throw new Error(`missing dependency ${name}`);
+    const from = dependencyDir(name, require);
     const dest = path.join(modules, name);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.symlinkSync(dir, dest, 'junction');
+    if (name !== '@astrojs/starlight') {
+      linkPackage(from, dest);
+      continue;
+    }
+    // Astro needs Starlight's absolute component paths and virtual CSS modules to share a build tree.
+    const manifest = path.join(from, 'package.json');
+    const starlightRequire = createRequire(manifest);
+    const { dependencies } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    fs.cpSync(from, dest, {
+      recursive: true,
+      mode: fs.constants.COPYFILE_FICLONE,
+      filter: (file) => path.basename(file) !== 'node_modules',
+    });
+    for (const dep of Object.keys(dependencies)) {
+      linkPackage(dependencyDir(dep, starlightRequire), path.join(dest, 'node_modules', dep));
+    }
   }
 }
 

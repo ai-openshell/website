@@ -34,8 +34,11 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   const files = run('tar', ['-tzf', tarball], tmp).trim().split('\n');
   assert(files.includes('package/npm-shrinkwrap.json'));
   assert(files.every((file) => !/(?:^|\/)(?:node_modules|\.cache|dist|build|\.git)(?:\/|$)/.test(file)));
-  const consumer = path.join(tmp, 'consumer');
-  fs.mkdirSync(consumer);
+  // Keep the install in the checkout, outside the builder's OS scratch directory.
+  const buildDir = fileURLToPath(new URL('../build/', import.meta.url));
+  fs.mkdirSync(buildDir, { recursive: true });
+  const consumer = fs.mkdtempSync(path.join(buildDir, 'docs-builder-consumer-'));
+  t.after(() => fs.rmSync(consumer, { recursive: true, force: true }));
   fs.writeFileSync(path.join(consumer, 'package.json'), '{"private":true}');
   run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball], consumer);
   const bin = path.join(consumer, 'node_modules/.bin/openshell-docs');
