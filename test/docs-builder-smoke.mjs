@@ -87,11 +87,18 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   assert.match(html, /id="uncommitted-preview-marker"/);
   assert.match(html, /name="robots" content="noindex/);
   assert.match(html, /Docs preview\. This is not the published documentation\./);
+  assert.doesNotMatch(html, /Companion docs/);
   assert.doesNotMatch(html, /https:\/\/ai-openshell\.github\.io/);
   assert.match(html, /href="\/docs\/beta\/intro\/"/);
   const companion = await get('/docs/beta/intro/');
   assert.match(companion, /Beta intro/);
-  assert.match(companion, /Docs preview\. This is not the published documentation\./);
+  const betaCommit = git(beta, 'rev-parse', 'HEAD').trim().slice(0, 12);
+  assert.match(
+    companion,
+    new RegExp(
+      `Companion docs from beta@${betaCommit}\\. Included for link checking and context; not part of this change\\.`,
+    ),
+  );
   assert.match(await get('/docs/guide/'), /id="setup"/);
   assert.match(await get('/docs/favicon.svg'), /<svg/);
   assert.match(await get('/'), /url=\/docs\//);

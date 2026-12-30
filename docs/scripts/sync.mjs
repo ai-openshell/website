@@ -38,6 +38,17 @@ const latestHref = (p) => {
 };
 const str = (v) => JSON.stringify(v);
 const preview = process.env.DOCS_PREVIEW === '1';
+const previewSource = process.env.DOCS_PREVIEW_SOURCE;
+
+function companionBanner(page, docset) {
+  const github = /^[\w.-]+\/[\w.-]+$/.test(docset.repo);
+  const sha = docset.versions.find((v) => v.name === page.version)?.sha;
+  const repo = github ? docset.repo : page.source;
+  const commit = /^[a-f0-9]{40}$/.test(sha ?? '') ? sha : undefined;
+  const ref = commit ? `${repo}@${commit.slice(0, 12)}` : repo;
+  const snapshot = github && commit ? `<a href="https://github.com/${repo}/commit/${commit}">${ref}</a>` : ref;
+  return `Docs preview. Companion docs from ${snapshot}. Included for link checking and context; not part of this change.`;
+}
 
 let diagrams = 0;
 const failed = [];
@@ -69,7 +80,10 @@ for (const file of fs.readdirSync(docsDir, { recursive: true })) {
   const d = page.source && nav.docsets[page.source];
   let banner;
   if (preview) {
-    banner = 'Docs preview. This is not the published documentation.';
+    banner =
+      previewSource && page.source && page.source !== previewSource
+        ? companionBanner(page, d)
+        : 'Docs preview. This is not the published documentation.';
   } else if (page.dev && !page.latest) {
     banner = `These docs are for the development version. <a href="${latestHref(page)}">Go to the latest released version (${d.latest})</a>.`;
   } else if (page.source && !page.latest) {

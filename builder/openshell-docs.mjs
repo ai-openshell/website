@@ -99,7 +99,7 @@ function build(values) {
     fs.writeFileSync(path.join(workspace, 'package.json'), JSON.stringify({ type: 'module' }));
     fs.writeFileSync(path.join(workspace, 'preview.yml'), YAML.stringify(manifest));
     linkDependencies(workspace);
-    const env = { ...process.env, BASE_PATH: base, DOCS_PREVIEW: '1' };
+    const env = { ...process.env, BASE_PATH: base, DOCS_PREVIEW: '1', DOCS_PREVIEW_SOURCE: source };
     delete env.WEBSITE;
     run(
       'assembler/assemble.mjs',
