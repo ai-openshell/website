@@ -9,9 +9,14 @@ export const onRequest = defineRouteMiddleware((context) => {
   if (!page) return; // 404 keeps Starlight's defaults
   // Agents that fetch the HTML can find the Markdown copy (path + .md; see PageActions).
   const site = context.site ?? context.url;
+  const markdown = markdownHref(context.url.pathname);
   route.head.push({
     tag: 'link',
-    attrs: { rel: 'alternate', type: 'text/markdown', href: new URL(markdownHref(context.url.pathname), site).href },
+    attrs: {
+      rel: 'alternate',
+      type: 'text/markdown',
+      href: process.env.DOCS_PREVIEW === '1' ? markdown : new URL(markdown, site).href,
+    },
   });
   // Dev and older pages name the same page in the latest release as canonical,
   // so search engines index the unversioned URL.

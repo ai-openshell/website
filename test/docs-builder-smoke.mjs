@@ -73,7 +73,10 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
     }),
   );
   const page = path.join(alpha, 'docs/index.mdx');
-  fs.appendFileSync(page, '\n## Uncommitted preview marker\n\n<CommandTerminal command="echo preview" />\n');
+  fs.appendFileSync(
+    page,
+    '\n[Markdown jump](#markdown-target) and <a href="#mdx-target">MDX jump</a> and [custom jump](#custom-target).\n\n## Uncommitted preview marker\n\n<CommandTerminal command="echo preview" />\n\n## Markdown target\n\n## MDX target\n\n<span id="custom-target">Custom target</span>\n',
+  );
   const args = ['build', '--source', 'alpha', '--checkout', alpha, '--sources', manifest];
   const preview = path.join(tmp, 'preview');
   run(bin, [...args, '--out', preview, '--pr-url', 'https://github.com/ai-openshell/alpha/pull/42'], consumer);
@@ -85,6 +88,15 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   };
   const html = await get('/docs/');
   assert.match(html, /id="uncommitted-preview-marker"/);
+  const alternate = html.match(/<link rel="alternate" type="text\/markdown" href="([^"]+)"/);
+  assert(alternate, 'Markdown alternate link');
+  const alternateUrl = new URL(alternate[1], `${origin}/docs/`);
+  assert.equal(alternateUrl.origin, origin);
+  assert.match(await get(alternateUrl.pathname), /## Uncommitted preview marker/);
+  for (const id of ['markdown-target', 'mdx-target', 'custom-target']) {
+    assert(html.includes(`href="#${id}"`));
+    assert(html.includes(`id="${id}"`));
+  }
   assert.match(html, /name="robots" content="noindex/);
   const contentWidthBanner =
     /<aside class="os-preview-banner-panel"[^>]*>\s*<div class="content-panel"[^>]*>\s*<div class="sl-container"[^>]*>\s*<div class="sl-banner"/;
@@ -132,6 +144,20 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   const rerun = spawnSync(bin, [...args, '--out', preview], { cwd: consumer, encoding: 'utf8' });
   assert.notEqual(rerun.status, 0);
   assert.match(rerun.stderr, /output already exists/);
+  fs.writeFileSync(
+    page,
+    fs
+      .readFileSync(page, 'utf8')
+      .replace('## Markdown target', '## Renamed Markdown heading')
+      .replace('## MDX target', '## Renamed MDX heading'),
+  );
+  const renamedOut = path.join(tmp, 'renamed-headings');
+  const renamed = spawnSync(bin, [...args, '--out', renamedOut], { cwd: consumer, encoding: 'utf8' });
+  assert.notEqual(renamed.status, 0);
+  assert.match(renamed.stderr, /missing heading "#markdown-target"/);
+  assert.match(renamed.stderr, /missing heading "#mdx-target"/);
+  assert.equal(fs.existsSync(renamedOut), false);
+
   fs.appendFileSync(page, '\n[Missing page](/missing) and [Missing heading](/guide#missing).\n');
   const brokenOut = path.join(tmp, 'broken');
   const broken = spawnSync(bin, [...args, '--out', brokenOut], { cwd: consumer, encoding: 'utf8' });

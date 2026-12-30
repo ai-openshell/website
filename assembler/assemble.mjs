@@ -68,6 +68,7 @@ for (let i = 0; i < argv.length; i++) {
 const out = path.resolve(args.out ?? path.join(root, 'build', 'assembled'));
 const cache = path.resolve(args.cache ?? path.join(root, '.cache/sources'));
 const BASE = `/${args.base ?? process.env.BASE_PATH ?? '/'}/`.replace(/\/+/g, '/');
+const preview = process.env.DOCS_PREVIEW === '1';
 const url = (slug, hash = '') => `${BASE}${slug ? `${slug}/` : ''}${hash}`;
 const errors = [];
 const warnings = [];
@@ -145,14 +146,26 @@ const fernIds = (body, ids = []) =>
       return `${h} <a id="${id}"></a>`;
     }),
   );
-// Heading ids, as Astro/Starlight generate them (github-slugger).
+// Heading ids as Astro/Starlight generate them, plus literal anchors in preview builds.
 function anchorsOf(body, ext) {
   const slugger = new GithubSlugger();
   const ids = [];
   try {
-    visit((ext === 'md' ? parserMd : parserMdx).parse(body), 'heading', (h) => {
+    const ast = (ext === 'md' ? parserMd : parserMdx).parse(body);
+    visit(ast, 'heading', (h) => {
       ids.push(slugger.slug(textOf(h)));
     });
+    if (preview) {
+      visit(ast, ['mdxJsxFlowElement', 'mdxJsxTextElement'], (node) => {
+        for (const attr of node.attributes) {
+          if (typeof attr.value === 'string' && (attr.name === 'id' || (node.name === 'a' && attr.name === 'name')))
+            ids.push(attr.value);
+        }
+      });
+      visit(ast, 'html', (node) => {
+        for (const [, id] of node.value.matchAll(/<[\w:-]+\b[^<>]*?\sid=["']([^"']+)["']/g)) ids.push(id);
+      });
+    }
   } catch {
     for (const m of body.matchAll(/^#{1,6}\s+(.*)$/gm)) ids.push(slugger.slug(m[1].replace(/`/g, '')));
   }
@@ -264,9 +277,24 @@ function checked(slug, anchor, original, page, rel) {
   return url(slug, anchor ? `#${anchor}` : '');
 }
 function resolveLink(raw, page) {
-  if (/^(https?:|mailto:|tel:|data:|#|\/\/)/i.test(raw)) return raw;
-  const [p, anchor] = raw.split('#');
   const rel = page.rel;
+  if (raw.startsWith('#')) {
+    if (preview) {
+      const fragment = raw.slice(1).split(':~:')[0];
+      let anchor = fragment;
+      try {
+        anchor = decodeURIComponent(fragment);
+      } catch {
+        // A malformed escape can still be part of a literal ID.
+      }
+      if (anchor && anchor !== '_top' && !/^top$/i.test(anchor) && !page.anchors.includes(anchor)) {
+        report(rel, `${page.relPath}: missing heading "${raw}" -> /${page.slug}#${anchor}`);
+      }
+    }
+    return raw;
+  }
+  if (/^(https?:|mailto:|tel:|data:|\/\/)/i.test(raw)) return raw;
+  const [p, anchor] = raw.split('#');
   const scheme = p.match(/^([a-z0-9-]+):\/\/(.*)$/);
   if (scheme) {
     const [, id, rest] = scheme;
