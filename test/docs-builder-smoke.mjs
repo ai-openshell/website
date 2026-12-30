@@ -76,7 +76,7 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   fs.appendFileSync(page, '\n## Uncommitted preview marker\n\n<CommandTerminal command="echo preview" />\n');
   const args = ['build', '--source', 'alpha', '--checkout', alpha, '--sources', manifest];
   const preview = path.join(tmp, 'preview');
-  run(bin, [...args, '--out', preview], consumer);
+  run(bin, [...args, '--out', preview, '--pr-url', 'https://github.com/ai-openshell/alpha/pull/42'], consumer);
   const origin = await serve(t, preview);
   const get = async (route) => {
     const response = await fetch(origin + route);
@@ -89,7 +89,8 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   const contentWidthBanner =
     /<aside class="os-preview-banner-panel"[^>]*>\s*<div class="content-panel"[^>]*>\s*<div class="sl-container"[^>]*>\s*<div class="sl-banner"/;
   assert.match(html, contentWidthBanner);
-  const previewTitle = /<p><strong>Docs preview for <a href="\/docs\/">ai-openshell\/alpha<\/a><\/strong><\/p>/;
+  const previewTitle =
+    /<p><strong>Docs preview for <a href="\/docs\/">ai-openshell\/alpha<\/a> · <a href="https:\/\/github\.com\/ai-openshell\/alpha\/pull\/42">PR #42<\/a><\/strong><\/p>/;
   assert.match(html, previewTitle);
   assert.doesNotMatch(html, /These docs are included from/);
   assert.doesNotMatch(html, /https:\/\/ai-openshell\.github\.io/);
@@ -107,8 +108,24 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   assert.deepEqual(Object.keys(JSON.parse(await get('/docs/sources.lock.json'))).sort(), ['alpha@dev', 'beta@dev']);
 
   const rootPreview = path.join(tmp, 'root-preview');
-  run(bin, [...args, '--base', '/', '--out', rootPreview], consumer);
-  assert.match(fs.readFileSync(path.join(rootPreview, 'index.html'), 'utf8'), /href="\/beta\/intro\/"/);
+  execFileSync(bin, [...args, '--base', '/', '--out', rootPreview], {
+    cwd: consumer,
+    env: { ...process.env, CONTEXT: 'deploy-preview', REVIEW_ID: '17' },
+  });
+  const rootHtml = fs.readFileSync(path.join(rootPreview, 'index.html'), 'utf8');
+  assert.match(rootHtml, /href="\/beta\/intro\/"/);
+  assert.match(rootHtml, /href="https:\/\/github\.com\/ai-openshell\/alpha\/pull\/17">PR #17<\/a>/);
+
+  const wrongPr = spawnSync(
+    bin,
+    [...args, '--out', path.join(tmp, 'wrong-pr'), '--pr-url', 'https://github.com/ai-openshell/beta/pull/42'],
+    {
+      cwd: consumer,
+      encoding: 'utf8',
+    },
+  );
+  assert.notEqual(wrongPr.status, 0);
+  assert.match(wrongPr.stderr, /--pr-url must point to a GitHub pull request/);
   assert(fs.existsSync(path.join(rootPreview, 'favicon.svg')));
   assert.equal(fs.existsSync(path.join(rootPreview, 'docs')), false);
 

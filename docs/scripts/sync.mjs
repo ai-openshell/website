@@ -42,8 +42,14 @@ const previewSource = process.env.DOCS_PREVIEW_SOURCE;
 const isGitHubRepo = (repo) => /^[\w.-]+\/[\w.-]+$/.test(repo);
 const reviewed = preview && previewSource ? nav.docsets[previewSource] : undefined;
 const reviewEntry = reviewed?.versions.find((v) => v.latest);
+const reviewedRepo = isGitHubRepo(reviewed?.repo) ? reviewed.repo : undefined;
+const prNumber = process.env.DOCS_PREVIEW_PR_NUMBER;
+const prLink =
+  reviewedRepo && /^[1-9]\d*$/.test(prNumber ?? '')
+    ? ` · <a href="https://github.com/${reviewedRepo}/pull/${prNumber}">PR #${prNumber}</a>`
+    : '';
 const previewHeading = reviewEntry
-  ? `<p><strong>Docs preview for <a href="${href(reviewEntry.first)}">${isGitHubRepo(reviewed.repo) ? reviewed.repo : previewSource}</a></strong></p>`
+  ? `<p><strong>Docs preview for <a href="${href(reviewEntry.first)}">${reviewedRepo ?? previewSource}</a>${prLink}</strong></p>`
   : '<p><strong>Docs preview</strong></p>';
 
 function companionContext(page, docset) {

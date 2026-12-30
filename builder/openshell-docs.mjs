@@ -11,7 +11,7 @@ import YAML from 'yaml';
 import pkg from '../package.json' with { type: 'json' };
 
 const usage =
-  'Usage: openshell-docs build --source <id> --checkout <path> --out <new directory> [--sources <file>] [--base /docs/]';
+  'Usage: openshell-docs build --source <id> --checkout <path> --out <new directory> [--sources <file>] [--base /docs/] [--pr-url <url>]';
 const template = fileURLToPath(new URL('../template/', import.meta.url));
 const require = createRequire(import.meta.url);
 
@@ -84,6 +84,18 @@ function previewManifest(file, source, checkout) {
   return manifest;
 }
 
+function previewPrNumber(url, repo) {
+  if (url !== undefined) {
+    const match = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/([1-9]\d*)\/?$/.exec(url);
+    if (!match || typeof repo !== 'string' || match[1].toLowerCase() !== repo.toLowerCase()) {
+      throw new Error('--pr-url must point to a GitHub pull request in the selected source repository');
+    }
+    return match[2];
+  }
+  const { CONTEXT, REVIEW_ID } = process.env;
+  return CONTEXT === 'deploy-preview' && /^[1-9]\d*$/.test(REVIEW_ID ?? '') ? REVIEW_ID : '';
+}
+
 function build(values) {
   const { source } = values;
   const checkout = fs.realpathSync(values.checkout);
@@ -93,13 +105,21 @@ function build(values) {
     throw new Error('base must start and end with / and contain only URL path segments');
   if (fs.existsSync(out)) throw new Error(`output already exists: ${out}`);
   const manifest = previewManifest(values.sources ?? path.join(template, 'sources.yml'), source, checkout);
+  const entry = manifest.sources[source];
+  const prNumber = previewPrNumber(values['pr-url'], entry.dev.repo ?? entry.repo);
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'openshell-docs-'));
   try {
     fs.cpSync(template, workspace, { recursive: true });
     fs.writeFileSync(path.join(workspace, 'package.json'), JSON.stringify({ type: 'module' }));
     fs.writeFileSync(path.join(workspace, 'preview.yml'), YAML.stringify(manifest));
     linkDependencies(workspace);
-    const env = { ...process.env, BASE_PATH: base, DOCS_PREVIEW: '1', DOCS_PREVIEW_SOURCE: source };
+    const env = {
+      ...process.env,
+      BASE_PATH: base,
+      DOCS_PREVIEW: '1',
+      DOCS_PREVIEW_SOURCE: source,
+      DOCS_PREVIEW_PR_NUMBER: prNumber,
+    };
     delete env.WEBSITE;
     run(
       'assembler/assemble.mjs',
@@ -142,6 +162,7 @@ try {
       checkout: { type: 'string' },
       out: { type: 'string' },
       sources: { type: 'string' },
+      'pr-url': { type: 'string' },
       base: { type: 'string', default: '/docs/' },
       help: { type: 'boolean', short: 'h' },
     },
