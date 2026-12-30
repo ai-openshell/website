@@ -39,6 +39,8 @@ const latestHref = (p) => {
 const str = (v) => JSON.stringify(v);
 const preview = process.env.DOCS_PREVIEW === '1';
 const previewSource = process.env.DOCS_PREVIEW_SOURCE;
+const reviewEntry = previewSource && nav.docsets[previewSource]?.versions.find((v) => v.latest);
+const reviewLink = reviewEntry ? ` <a href="${href(reviewEntry.first)}">Review the changed docs</a>.` : '';
 
 function companionBanner(page, docset) {
   const github = /^[\w.-]+\/[\w.-]+$/.test(docset.repo);
@@ -47,7 +49,7 @@ function companionBanner(page, docset) {
   const commit = /^[a-f0-9]{40}$/.test(sha ?? '') ? sha : undefined;
   const ref = commit ? `${repo}@${commit.slice(0, 12)}` : repo;
   const snapshot = github && commit ? `<a href="https://github.com/${repo}/commit/${commit}">${ref}</a>` : ref;
-  return `Docs preview. Companion docs from ${snapshot}. Included for link checking and context; not part of this change.`;
+  return `Docs preview. Companion docs from ${snapshot}. Included for link checking and context; not part of this change.${reviewLink}`;
 }
 
 let diagrams = 0;

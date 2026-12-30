@@ -1,0 +1,33 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+import Default from '@astrojs/starlight/components/Banner.astro';
+import ContentPanel from '@astrojs/starlight/components/ContentPanel.astro';
+
+const preview = process.env.DOCS_PREVIEW === '1';
+const { banner } = Astro.locals.starlightRoute.entry.data;
+---
+
+{
+  preview && banner ? (
+    <aside class="os-preview-banner-panel" aria-label="Docs preview">
+      <ContentPanel>
+        <Default />
+      </ContentPanel>
+    </aside>
+  ) : (
+    <Default />
+  )
+}
+
+<style>
+  .os-preview-banner-panel :global(.content-panel) {
+    padding-block: 1.5rem 0;
+  }
+  .os-preview-banner-panel :global(.sl-banner) {
+    border: 1px solid var(--os-border);
+    border-radius: var(--os-radius);
+    box-shadow: none;
+    text-align: start;
+    text-wrap: wrap;
+  }
+</style>

@@ -55,6 +55,7 @@ export default defineConfig({
         },
       ],
       components: {
+        ...(preview ? { Banner: './src/components/overrides/Banner.astro' } : {}),
         Header: './src/components/overrides/Header.astro',
         Sidebar: './src/components/overrides/Sidebar.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',
