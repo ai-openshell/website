@@ -30,4 +30,10 @@ const { banner } = Astro.locals.starlightRoute.entry.data;
     text-align: start;
     text-wrap: wrap;
   }
+  .os-preview-banner-panel :global(.sl-banner p) {
+    margin: 0;
+  }
+  .os-preview-banner-panel :global(.sl-banner p + p) {
+    margin-block-start: 0.25rem;
+  }
 </style>

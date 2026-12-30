@@ -69,7 +69,7 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
         { id: 'alpha', label: 'Alpha', sources: ['alpha'] },
         { id: 'beta', label: 'Beta', sources: ['beta'] },
       ],
-      sources: { alpha: source(alpha, ''), beta: source(beta, 'beta') },
+      sources: { alpha: source('ai-openshell/alpha', ''), beta: source(beta, 'beta') },
     }),
   );
   const page = path.join(alpha, 'docs/index.mdx');
@@ -89,21 +89,17 @@ test('an installed tarball builds local docs, serves preview routes, and rejects
   const contentWidthBanner =
     /<aside class="os-preview-banner-panel"[^>]*>\s*<div class="content-panel"[^>]*>\s*<div class="sl-container"[^>]*>\s*<div class="sl-banner"/;
   assert.match(html, contentWidthBanner);
-  assert.match(html, /Docs preview\. This is not the published documentation\./);
-  assert.doesNotMatch(html, /Companion docs/);
+  const previewTitle = /<p><strong>Docs preview for <a href="\/docs\/">ai-openshell\/alpha<\/a><\/strong><\/p>/;
+  assert.match(html, previewTitle);
+  assert.doesNotMatch(html, /These docs are included from/);
   assert.doesNotMatch(html, /https:\/\/ai-openshell\.github\.io/);
   assert.match(html, /href="\/docs\/beta\/intro\/"/);
   const companion = await get('/docs/beta/intro/');
   assert.match(companion, /Beta intro/);
   assert.match(companion, contentWidthBanner);
-  assert.match(companion, /<a href="\/docs\/">Review the changed docs<\/a>/);
+  assert.match(companion, previewTitle);
   const betaCommit = git(beta, 'rev-parse', 'HEAD').trim().slice(0, 12);
-  assert.match(
-    companion,
-    new RegExp(
-      `Companion docs from beta@${betaCommit}\\. Included for link checking and context; not part of this change\\.`,
-    ),
-  );
+  assert.match(companion, new RegExp(`<p>These docs are included from beta@${betaCommit} for context\\.</p>`));
   assert.match(await get('/docs/guide/'), /id="setup"/);
   assert.match(await get('/docs/favicon.svg'), /<svg/);
   assert.match(await get('/'), /url=\/docs\//);
