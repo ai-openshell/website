@@ -61,8 +61,18 @@ node assembler/assemble.mjs --base /docs/ --local core=../OpenShell
 BASE_PATH=/docs/ npm run site
 ```
 
-Pull request previews for source repositories are tracked in
-[#2](https://github.com/ai-openshell/website/issues/2).
+## Source repository previews
+
+The [docs builder](builder/README.md) packages the assembler, site shell, and theme for source repository previews. Pack and test it without publishing:
+
+```shell
+mise exec -- npm run docs:pack
+mise exec -- node test/docs-builder-smoke.mjs build/package/ai-openshell-docs-build-0.1.0.tgz
+```
+
+The [Docs builder package workflow](.github/workflows/release-docs-builder.yml) uploads the tested tarball on pull requests. Install that tarball in a separate project to try the CLI against another source checkout before a release. Netlify rollout for source repositories is tracked in [#2](https://github.com/ai-openshell/website/issues/2).
+
+Maintainers can follow the [docs builder release runbook](builder/RELEASING.md).
 
 ## Website pages
 

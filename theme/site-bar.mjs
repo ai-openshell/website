@@ -22,12 +22,16 @@ const CLOSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
  *   shares a host with other sites (GitHub Pages: '/<repo>/'); prefixes the
  *   site links in nav.json, which are written from the website root
  * @param {string} [opts.current] href of the current site link (e.g. '/docs/'), marked as the current page
+ * @param {string} [opts.previewBase] base path of a docs-only preview
  * @param {{ bundlePath: string, baseUrl: string, merge?: string, version?: string, versionLabel?: string }} opts.search
  *   the Pagefind index to search, and optionally a second index to merge
  *   (the website pages' <root>pagefind-website/, with URLs under root)
  */
-export function siteBar({ root = '/', current, search }) {
-  const at = (href) => root + href.replace(/^\//, '');
+export function siteBar({ root = '/', current, search, previewBase }) {
+  const at = (href) => {
+    if (previewBase) return href === '/docs/' ? previewBase : `https://ai-openshell.org${href}`;
+    return root + href.replace(/^\//, '');
+  };
   const links = nav.links
     .map(
       (l) =>
@@ -46,7 +50,7 @@ export function siteBar({ root = '/', current, search }) {
     .map(([k, v]) => ` data-${k}="${esc(v)}"`)
     .join('');
   return `<div class="site-bar">
-<a href="${esc(root)}" class="site-bar__wordmark" translate="no">${WORDMARK}<span>OpenShell</span></a>
+<a href="${esc(previewBase ?? root)}" class="site-bar__wordmark" translate="no">${WORDMARK}<span>OpenShell</span></a>
 <nav class="site-bar__links" aria-label="Site">${links}</nav>
 <button type="button" class="search-button" data-search-open>${SEARCH}<span class="search-button__label">Search</span><kbd class="search-button__kbd">Ctrl K</kbd></button>
 <div class="site-bar__end">

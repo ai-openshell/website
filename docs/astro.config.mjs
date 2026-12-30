@@ -6,11 +6,22 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import siteNav from '../theme/nav.json' with { type: 'json' };
 
+const preview = process.env.DOCS_PREVIEW === '1';
+
 // BASE_PATH is the path the site is served under (GitHub Pages: /<repo>/).
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://ai-openshell.github.io',
+  site: preview ? undefined : (process.env.SITE_URL ?? 'https://ai-openshell.github.io'),
   base: process.env.BASE_PATH ?? '/',
   trailingSlash: 'always',
+  // A packed preview links installed packages into a scratch directory. Let Vite resolve Starlight's
+  // virtual modules, but keep Satteri's native binding relative to the installed package.
+  ...(preview
+    ? {
+        vite: {
+          environments: { prerender: { resolve: { noExternal: ['@astrojs/starlight'], external: ['satteri'] } } },
+        },
+      }
+    : {}),
   integrations: [
     starlight({
       title: 'OpenShell',
@@ -19,6 +30,9 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: siteNav.github }],
       customCss: ['./src/styles/tokens.css', './src/styles/site-bar.css', './src/styles/theme.css'],
       head: [
+        ...(preview
+          ? [{ tag: /** @type {const} */ ('meta'), attrs: { name: 'robots', content: 'noindex, nofollow' } }]
+          : []),
         // Mark the stored theme choice before paint so the header's theme toggle
         // (theme/site-bar.mjs) shows the right icon; Starlight sets data-theme.
         {
@@ -41,6 +55,7 @@ export default defineConfig({
         },
       ],
       components: {
+        ...(preview ? { Banner: './src/components/overrides/Banner.astro' } : {}),
         Header: './src/components/overrides/Header.astro',
         Sidebar: './src/components/overrides/Sidebar.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',

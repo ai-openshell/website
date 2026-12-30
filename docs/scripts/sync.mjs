@@ -37,6 +37,30 @@ const latestHref = (p) => {
   return href(v.pages.includes(p.key) ? [v.prefix, p.key].filter(Boolean).join('/') : v.first);
 };
 const str = (v) => JSON.stringify(v);
+const preview = process.env.DOCS_PREVIEW === '1';
+const previewSource = process.env.DOCS_PREVIEW_SOURCE;
+const isGitHubRepo = (repo) => /^[\w.-]+\/[\w.-]+$/.test(repo);
+const reviewed = preview && previewSource ? nav.docsets[previewSource] : undefined;
+const reviewEntry = reviewed?.versions.find((v) => v.latest);
+const reviewedRepo = isGitHubRepo(reviewed?.repo) ? reviewed.repo : undefined;
+const prNumber = process.env.DOCS_PREVIEW_PR_NUMBER;
+const prLink =
+  reviewedRepo && /^[1-9]\d*$/.test(prNumber ?? '')
+    ? ` · <a href="https://github.com/${reviewedRepo}/pull/${prNumber}">PR #${prNumber}</a>`
+    : '';
+const previewHeading = reviewEntry
+  ? `<p><strong>Docs preview for <a href="${href(reviewEntry.first)}">${reviewedRepo ?? previewSource}</a>${prLink}</strong></p>`
+  : '<p><strong>Docs preview</strong></p>';
+
+function companionContext(page, docset) {
+  const github = isGitHubRepo(docset.repo);
+  const sha = docset.versions.find((v) => v.name === page.version)?.sha;
+  const repo = github ? docset.repo : page.source;
+  const commit = /^[a-f0-9]{40}$/.test(sha ?? '') ? sha : undefined;
+  const ref = commit ? `${repo}@${commit.slice(0, 12)}` : repo;
+  const snapshot = github && commit ? `<a href="https://github.com/${repo}/commit/${commit}">${ref}</a>` : ref;
+  return `<p>These docs are included from ${snapshot} for context.</p>`;
+}
 
 let diagrams = 0;
 const failed = [];
@@ -67,7 +91,10 @@ for (const file of fs.readdirSync(docsDir, { recursive: true })) {
   if (!page.source) fm += `\ntemplate: splash`;
   const d = page.source && nav.docsets[page.source];
   let banner;
-  if (page.dev && !page.latest) {
+  if (preview) {
+    const context = reviewed && page.source && page.source !== previewSource ? companionContext(page, d) : '';
+    banner = previewHeading + context;
+  } else if (page.dev && !page.latest) {
     banner = `These docs are for the development version. <a href="${latestHref(page)}">Go to the latest released version (${d.latest})</a>.`;
   } else if (page.source && !page.latest) {
     banner = `You are viewing ${d.title} ${page.version}. The latest version is ${d.latest}. <a href="${latestHref(page)}">Go to the latest version</a>.`;
